@@ -2,6 +2,7 @@
     "name": "bhaveshkapre19/custom-php-mvc-framework",
     "description": "MTB (My Technical Blog) - Modernized PHP 8.3 Custom MVC Framework",
     "type": "project",
+    "license": "MIT",
     "require": {
         "php": ">=8.3"
     },
