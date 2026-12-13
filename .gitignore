@@ -7,3 +7,17 @@ public/ckeditor/
 public/ckfinder/
 ADD_USERS_LINK.txt
 ADMIN_FIX_INSTRUCTIONS.txt
+
+# Environment & Dependencies
+.env
+vendor/
+
+# Testing & Caches
+.phpunit.result.cache
+.phpunit.cache/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
