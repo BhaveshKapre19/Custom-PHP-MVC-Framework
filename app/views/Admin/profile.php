@@ -1,62 +1,56 @@
-<?php include 'Admin_globals/navbar.php'; ?>
-<div class="row">
-	<div class="col-md-8 text-center" style="margin-left: 290px;">
-		<img src="<?php echo GetImageURLOfUsers($_SESSION['user_name'],$_SESSION['user_id'],$data['userImage']); ?>" alt="" class="rounded img-fluid m-2 p-5" width="40%" height="30%" id="pImg">
-		<h3>Edit Profile</h3>
-		<div class="p-4 m-3">
-			<form action="<?php echo URLROOT ?>/Admin/Profile" method="post" class="text-center" enctype="multipart/form-data">
-				<div class="form-group">
-					<input type="file" name="profImg" id="imgProf" class="form-control" style="display: none;">
-				</div>
+<?php require APPROOT . '/app/views/Admin/Admin_globals/navbar.php'; ?>
 
-				<div class="form-group">m
-					<label for="name"><h3>Name</h3></label>
-					<input type="text" name="name" id="imgProf" class="form-control <?php echo (!empty($data['name_error'])) ? 'is-invalid' : ''; ?>" value="<?php echo $data['userName']; ?>">
-					<span class="invalid-feedback">
-						<?php echo $data['name_error']; ?>
-					</span>
-				</div>
-				<div class="form-group">
-					<label for="email"><h3>Email</h3></label>
-					<input type="text" name="email" id="" class="form-control <?php echo (!empty($data['email_error'])) ? 'is-invalid' : ''; ?>" value="<?php echo $data['userEmail']; ?>">
-					<span class="invalid-feedback">
-						<?php echo $data['email_error']; ?>
-					</span>
-				</div>
-				
-				<div class="form-group">
-					<label for="fblink"><h3>Facebook</h3></label>
-					<input type="text" name="fbLink" id="" class="form-control <?php echo (!empty($data['fblink_error'])) ? 'is-invalid' : ''; ?>" value="<?php echo $data['userfblink']; ?>">
-					<span class="invalid-feedback">
-						<?php echo $data['fblink_error']; ?>
-					</span>
-				</div>
-				
-				<div class="form-group">
-					<label for="twiterlink"><h3>Twitter</h3></label>
-					<input type="text" name="twiterlink" id="" class="form-control <?php echo (!empty($data['twlink_error'])) ? 'is-invalid' : ''; ?>" value="<?php echo $data['usertwlink']; ?>">
-					<span class="invalid-feedback">
-						<?php echo $data['twlink_error']; ?>
-					</span>
-				</div>
-				<div class="form-group">
-					<label for="name"><h3>Youtube</h3></label>
-					<input type="text" name="ytLink" id="" class="form-control <?php echo (!empty($data['ytlink_error'])) ? 'is-invalid' : ''; ?>" value="<?php echo $data['userYtlink'] ?>">
-					<span class="invalid-feedback">
-						<?php echo $data['ytlink_error']; ?>
-					</span>
-				</div>
-				<div class="form-group">
-					<label for="bio"><h3>BIO</h3></label>
-					<textarea name="bio" id="user_bio" cols="90" rows="00" class="form-control"><?php 
-					echo $data['userbio'];
-					?></textarea>
-				</div>
-				<input type="submit" name="" id="" class="btn btn-primary" value="UPDATE">
-			</form>
-		</div>
-	</div>
+<div class="mtb-card p-4" style="max-width: 720px;">
+  <h1 class="h4 fw-bold mb-4">Profile Settings</h1>
+
+  <form action="<?= e(URLROOT) ?>/Admin/Profile" method="post" enctype="multipart/form-data">
+    <?= \App\Helpers\Csrf::field() ?>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label for="name" class="form-label fw-semibold">Name</label>
+        <input type="text" id="name" name="name" class="form-control <?= !empty($data['name_error']) ? 'is-invalid' : '' ?>" value="<?= e($data['userName'] ?? '') ?>">
+        <div class="invalid-feedback"><?= e($data['name_error'] ?? '') ?></div>
+      </div>
+
+      <div class="col-md-6">
+        <label for="email" class="form-label fw-semibold">Email</label>
+        <input type="email" id="email" name="email" class="form-control <?= !empty($data['email_error']) ? 'is-invalid' : '' ?>" value="<?= e($data['userEmail'] ?? '') ?>">
+        <div class="invalid-feedback"><?= e($data['email_error'] ?? '') ?></div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label for="bio" class="form-label fw-semibold">Bio</label>
+      <textarea id="bio" name="bio" rows="3" class="form-control"><?= e($data['userBio'] ?? '') ?></textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <label for="fbLink" class="form-label fw-semibold">Facebook URL</label>
+        <input type="url" id="fbLink" name="fbLink" class="form-control" value="<?= e($data['userfblink'] ?? '') ?>">
+      </div>
+      <div class="col-md-4">
+        <label for="twiterlink" class="form-label fw-semibold">X / Twitter URL</label>
+        <input type="url" id="twiterlink" name="twiterlink" class="form-control" value="<?= e($data['usertwlink'] ?? '') ?>">
+      </div>
+      <div class="col-md-4">
+        <label for="ytLink" class="form-label fw-semibold">YouTube URL</label>
+        <input type="url" id="ytLink" name="ytLink" class="form-control" value="<?= e($data['userYtlink'] ?? '') ?>">
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label for="profImg" class="form-label fw-semibold">Profile Image (JPG/PNG/WebP, max 2 MB)</label>
+      <input type="file" id="profImg" name="profImg" accept="image/jpeg,image/png,image/webp" class="form-control <?= !empty($data['image_error']) ? 'is-invalid' : '' ?>">
+      <div class="invalid-feedback"><?= e($data['image_error'] ?? '') ?></div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary px-4">Update Profile</button>
+      <a href="<?= e(URLROOT) ?>/Admin" class="btn btn-light">Back</a>
+    </div>
+  </form>
 </div>
 
-<script><?php if(isset($data['script'])){echo $data['script'];} ?></script>
-<?php include 'Admin_globals/footer.php'; ?>
+<?php require APPROOT . '/app/views/Admin/Admin_globals/footer.php'; ?>

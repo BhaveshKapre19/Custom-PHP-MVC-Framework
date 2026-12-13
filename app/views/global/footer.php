@@ -1,37 +1,19 @@
-		</main>
-		<!-- footer -->
-		<footer class="bg-dark px-5 pb-5">
-			<div class="container">
-				<div class="text-center text-light">
-					<h2 class="p-2">Stay Connected</h2>
-					<div class="row justify-content-center">
-						<div class="col-md-6">
-							<form>
-								<div class="input-group">
-									<input type="email" name="email" value="" placeholder="Enter Email Address" class="form-control">
-									<div class="input-group-append">
-										<button type="button" class="btn btn-danger text-white text-uppercase font-weight-bold">Sing Up</button>
-									</div>
-								</div>
-							</form>
-						</div>
-					</div>
-					<ul class="list-unstyled p-4">
-						<li class="list-inline-item"><i class="fab fa-facebook text-primary fa-2x"></i></li>
-						<li class="list-inline-item"><i class="fab fa-twitter text-info fa-2x"></i></li>
-						<li class="list-inline-item"><i class="fab fa-youtube text-danger fa-2x"></i></li>
-						<li class="list-inline-item"><i class="fab fa-linkedin text-primary fa-2x"></i></li>
-					</ul>
-				</div>
-				<h2 class="display-4 text-center text-white">&copy; MTB</h2>
-			</div>
-		</footer>
-		<!-- end footer -->
-		<!-- Optional JavaScript -->
-		<!-- jQuery first, then Popper.js, then Bootstrap JS at last costom js -->
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
-		<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
-		<script src="<?php echo URLROOT ?>/js/all.js" type="text/javascript"></script>
-	</body>
+  </main>
+
+  <footer class="bg-dark text-light py-5 mt-auto border-top border-secondary-subtle">
+    <div class="container">
+      <div class="row align-items-center gy-3">
+        <div class="col-md-6 text-center text-md-start">
+          <h5 class="fw-bold mb-1"><?= e(SITENAME) ?> — My Technical Blog</h5>
+          <p class="text-secondary small mb-0">Built on PHP 8.3 Custom MVC Architecture.</p>
+        </div>
+        <div class="col-md-6 text-center text-md-end">
+          <span class="text-secondary small">&copy; <?= date('Y') ?> <?= e(SITENAME) ?>. All rights reserved.</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
 </html>

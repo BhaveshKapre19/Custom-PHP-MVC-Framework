@@ -1,28 +1,14 @@
+<?php require APPROOT . '/app/views/Admin/Admin_globals/navbar.php'; ?>
 
-<!-- navbar -->
-  <?php include 'Admin_globals/navbar.php'; ?>
-<!--end inc navbar -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Dashboard</h1>
+    <p class="text-secondary small mb-0">Manage your posts, categories, and users.</p>
+  </div>
+</div>
 
-    <!--modal-->
-     <?php include 'Admin_globals/modal.php'; ?>
-    <!--end of modal -->
+<?php require APPROOT . '/app/views/Admin/Admin_globals/card.php'; ?>
+<?php require APPROOT . '/app/views/Admin/Admin_globals/table.php'; ?>
+<?php require APPROOT . '/app/views/Admin/Admin_globals/modal.php'; ?>
 
-    <!--cards -->
-    <?php include 'Admin_globals/card.php'; ?>
-    <!--end of cards -->
-
-    <!-- Tables -->
-    <?php include 'Admin_globals/table.php'; ?>
-    <!-- end of Tables -->
-
-   <!-- progress / task list -->
-   <?php //include 'Admin_globals/progtask.php'; ?>
-   <!-- end of progress / task list -->
-
-   <!-- activities / quick post -->
-   <?php //include 'Admin_globals/tasksquick.php'; ?>
-   <!-- end of activities / quick post -->
-    
-  <!-- footers -->
-  <?php include 'Admin_globals/footer.php'; ?>
-  <!--end  footers and Docs -->
+<?php require APPROOT . '/app/views/Admin/Admin_globals/footer.php'; ?>

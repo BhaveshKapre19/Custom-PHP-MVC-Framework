@@ -1,53 +1,53 @@
-<?php 
+<?php
 
-/**
- * Home Controller Loads The Index Page 
- */
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\User;
 
 class Home extends Controller
 {
-	
-	public function __construct()
-	{
-		$this->postModel = $this->model('Post');
-		$this->userModel = $this->model('User');
-		$this->cateModel = $this->model('Category');
-	}
+    private Post $postModel;
+    private User $userModel;
+    private Category $cateModel;
 
-	public function index()
-	{
-		$post = $this->postModel->topLatestPost();
-		$user = $this->userModel->showAllUsers();
-		$categorie = $this->cateModel->getCategories();
-		$getReq = $_GET['Cid'] ?? null;
-    	//$LikedPosts =$this->postModel->getmaxLike();
-	    $data = [
-	      'title' => 'Home',
-	      'banner_Header_Text' => 'MTB',
-	      'banner_Sub_Text' => 'My Technical Blog',
-	      'post' => $post,
-	      'user' => $user,
-	      'categorie' => $categorie,
-	      'getReq' =>$getReq
-	    ];
-	    $this->view('index',$data);
-	}
+    public function __construct()
+    {
+        $this->postModel = new Post();
+        $this->userModel = new User();
+        $this->cateModel = new Category();
+    }
 
-	public function aboutUs(){
-		$post = $this->postModel->topLatestPost();
-		$user = $this->userModel->showAllUsers();
-		$categorie = $this->cateModel->getCategories();
-		$data=[
-			'title' => 'About Us',
-	      	'banner_Header_Text' => 'MTB',
-	      	'banner_Sub_Text' => 'About Us',
-	      	'post' => $post,
-	      	'user' => $user,
-	      	'categorie' => $categorie
-		];
-		$this->view('about_Us',$data);
-	}
+    public function index(): void
+    {
+        $data = [
+            'title' => 'Home',
+            'banner_Header_Text' => SITENAME,
+            'banner_Sub_Text' => 'My Technical Blog',
+            'post' => $this->postModel->topLatestPost(),
+            'user' => $this->userModel->showAllUsers(),
+            'categorie' => $this->cateModel->getCategories(),
+            'getReq' => isset($_GET['Cid']) ? (string) $_GET['Cid'] : null,
+        ];
+
+        $this->view('index', $data);
+    }
+
+    public function aboutUs(): void
+    {
+        $data = [
+            'title' => 'About Us',
+            'banner_Header_Text' => SITENAME,
+            'banner_Sub_Text' => 'About Us',
+            'post' => $this->postModel->topLatestPost(),
+            'user' => $this->userModel->showAllUsers(),
+            'categorie' => $this->cateModel->getCategories(),
+        ];
+
+        $this->view('about_Us', $data);
+    }
 }
-
-
-?>

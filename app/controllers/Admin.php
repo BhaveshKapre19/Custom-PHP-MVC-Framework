@@ -1,396 +1,439 @@
-<?php 
+<?php
 
-/**
- * Admin Controller 
- */
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Helpers\FileUploader;
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\Subscriber;
+use App\Models\User;
+use RuntimeException;
+
 class Admin extends Controller
 {
-    /**
-     * summary
-     */
+    private Post $postModel;
+    private User $userModel;
+    private Category $cateModel;
+    private Subscriber $subModel;
+
     public function __construct()
-    {   
-        if (isLoggedIn()) {
-            if (isActive()) {
-                $this->postModel = $this->model('Post');
-                $this->userModel = $this->model('User');
-                $this->cateModel = $this->model('Category');
-                $this->subModel = $this->model('Subscriber');
-            }
-            else{
-                echo "<script>alert('Alert".$_SESSION['user_name']."you are blocked please contact admin for more information');</script>";
-
-                redirect('Users/logout');
-            }
-        }
-        else {
-        redirect('Admin/');
-        }
-    }
-
-    public function PublishPost($id){
-        $this->postModel->changePostStatus($id,'Publish');
-        redirect('Admin/');
-    }
-    public function DraftPost($id)
     {
-        $this->postModel->changePostStatus($id,'Draft');
-        redirect('Admin/');
+        $this->requireRole('admin', 'author');
+        $this->postModel = new Post();
+        $this->userModel = new User();
+        $this->cateModel = new Category();
+        $this->subModel = new Subscriber();
     }
 
-    public function index(){
-        if (isLoggedIn()) {
-            $allUser = $this->userModel->showAllUsers();
-            $userCount = $this->userModel->userCount();
-            $subCount = $this->subModel->subCount();
-            $postCount = $this->postModel->postCount();
-            $postData = $this->postModel->getPost();
-            $cateCount = $this->cateModel->cateCount();
-            $categorieAll = $this->cateModel->getCategories();
-            $data = [
-                'actClass' => 'Home',
-                'subCount' => $subCount,
-                'postCount' => $postCount,
-                'cateCount' => $cateCount,
-                'post_data' => $postData,
-                'userCount'=>$userCount,
-                'cateData' => $categorieAll,
-                'usersData'=>$allUser
-            ];
-            $this->view('Admin/index',$data);
-        }
-        else{
-            redirect('users/login');
-        }
-        
+    public function index(): void
+    {
+        $data = [
+            'actClass' => 'Home',
+            'subCount' => $this->subModel->SubCount(),
+            'postCount' => $this->postModel->postCount(),
+            'cateCount' => $this->cateModel->CateCount(),
+            'post_data' => $this->postModel->getPost(false),
+            'userCount' => $this->userModel->userCount(),
+            'cateData' => $this->cateModel->getCategories(),
+            'usersData' => $this->userModel->showAllUsers(),
+        ];
+
+        $this->view('Admin/index', $data);
     }
 
-    public function addPost(){
-        $categorie = $this->cateModel->getCategories();
-        if ($_SERVER['REQUEST_METHOD']=="POST") {
+    public function PublishPost(string $id): void
+    {
+        $this->requirePostWithCsrf();
+        $postId = (int) $id;
+        $post = $this->postModel->getpostById($postId);
+        if ($post === false) {
+            $this->abort(404, 'Post not found.');
+        }
 
-            $_POST = filter_input_array(INPUT_POST,FILTER_SANITIZE_STRING);
+        $this->ensurePostAccess($post);
+        $this->postModel->changePostStatus($postId, 'published');
+        flash('admin_msg', 'Post published.');
+        redirect('Admin');
+    }
+
+    public function DraftPost(string $id): void
+    {
+        $this->requirePostWithCsrf();
+        $postId = (int) $id;
+        $post = $this->postModel->getpostById($postId);
+        if ($post === false) {
+            $this->abort(404, 'Post not found.');
+        }
+
+        $this->ensurePostAccess($post);
+        $this->postModel->changePostStatus($postId, 'draft');
+        flash('admin_msg', 'Post moved to draft.');
+        redirect('Admin');
+    }
+
+    public function addPost(): void
+    {
+        $categories = $this->cateModel->getCategories();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->requirePostWithCsrf();
 
             $data = [
                 'actClass' => 'Home',
-                'post_categorie' => trim($_POST['post_categorie']),
-                'post_title' => trim( $_POST['post_title']),
-                'post_content' => trim( $_POST['post_content']),
-                'post_tags' => trim($_POST['post_tags']),
-                'post_author' => $_SESSION['user_id'],
+                'categories' => $categories,
+                'post_categorie' => (string) ($_POST['post_categorie'] ?? ''),
+                'post_title' => trim((string) ($_POST['post_title'] ?? '')),
+                'post_content' => trim((string) ($_POST['post_content'] ?? '')),
+                'post_tags' => trim((string) ($_POST['post_tags'] ?? '')),
+                'post_author' => (int) $_SESSION['user_id'],
                 'post_title_error' => '',
                 'post_categorie_error' => '',
                 'post_tags_error' => '',
-                'post_content_error' => ''
+                'post_content_error' => '',
+                'post_image_error' => '',
             ];
 
-
-
-
-            if (empty($data['post_title'])) {
-                $data['post_title_error'] = "Please Enter the Title";
+            if ($data['post_title'] === '') {
+                $data['post_title_error'] = 'Please enter the title.';
+            }
+            if ($data['post_categorie'] === '' || filter_var($data['post_categorie'], FILTER_VALIDATE_INT) === false) {
+                $data['post_categorie_error'] = 'Please select a valid category.';
+            }
+            if ($data['post_content'] === '') {
+                $data['post_content_error'] = 'Please enter the content.';
+            }
+            if ($data['post_tags'] === '') {
+                $data['post_tags_error'] = 'Please enter tags.';
             }
 
-            if (empty($data['post_categorie'])) {
-                $data['post_categorie_error'] = "Please Enter the categorie";
-            }
-
-            if (empty($data['post_content'])) {
-                $data['post_content_error'] = "Please Enter the Content";
-            }
-
-            if (empty($data['post_tags'])) {
-                $data['post_tags_error'] = "Please Enter the tags";
-            }
-
-            //make Sure errors are Empty
-            if (empty($data['post_title_error']) && empty($data['post_categorie_error']) && empty($data['post_content_error']) && empty($data['post_tags_error'])) 
-            {
-                //Validate Successs
-                
-                $data['post_image'] = ImageUpload($_FILES);
-
-                if($this->postModel->AddPost($data)){
-                    $data['script'] = "<script>alert('Insert Success');</script>";
+            $uploadedImage = 'default-post.jpg';
+            if (isset($_FILES['postHeaderImg'])) {
+                try {
+                    $uploaded = FileUploader::uploadImage($_FILES['postHeaderImg'], APPROOT . '/public/postImages');
+                    if ($uploaded !== null) {
+                        $uploadedImage = $uploaded;
+                    }
+                } catch (RuntimeException $e) {
+                    $data['post_image_error'] = $e->getMessage();
                 }
-                $this->view('Admin/addPost',$data);
-            }
-            else{
-                //Load Views With Errors
-                $data['script'] = "<script>alert('Something went Wrong Please Relode Cause -> Empty Feilds');</script>";
-                $this->view('Admin/addPost',$data);
-            }
-        }
-        else {
-            $data = [
-                'actClass' => 'Home',
-                'post_categorie' => $categorie,
-                'post_title' => '',
-                'post_content' => '',
-                'post_tags' => '',
-                'post_author' => '',
-                'post_title_error' => '',
-                'post_categorie_error' => '',
-                'post_tags_error' => '',
-                'post_content_error' => ''
-            ];
-            $this->view('Admin/addPost',$data);
-        }
-    }
-
-    public function editPost($id)
-    {
-        $categorie = $this->cateModel->getCategories();
-        $editPost = $this->postModel->getpostById($id);
-        if ($_SERVER['REQUEST_METHOD']=="POST") {
-
-            $_POST = filter_input_array(INPUT_POST,FILTER_SANITIZE_STRING);
-
-            $data = [
-                'post_id' => $id,
-                'post_categorie' => trim($_POST['post_categorie']),
-                'post_title' => trim( $_POST['post_title']),
-                'post_content' => trim( $_POST['post_content']),
-                'post_tags' => trim($_POST['post_tags']),
-                'post_author' => $_SESSION['user_id'],
-                'post_title_error' => '',
-                'post_categorie_error' => '',
-                'post_tags_error' => '',
-                'post_content_error' => ''
-            ];
-
-
-
-
-            if (empty($data['post_title'])) {
-                $data['post_title_error'] = "Please Enter the Title";
             }
 
-            if (empty($data['post_categorie'])) {
-                $data['post_categorie_error'] = "Please Enter the categorie";
-            }
-
-            if (empty($data['post_content'])) {
-                $data['post_content_error'] = "Please Enter the Content";
-            }
-
-            if (empty($data['post_tags'])) {
-                $data['post_tags_error'] = "Please Enter the tags";
-            }
-
-            //make Sure errors are Empty
-            if (empty($data['post_title_error']) && empty($data['post_categorie_error']) && empty($data['post_content_error']) && empty($data['post_tags_error'])) 
-            {
-                //Validate Successs
-                
-                $data['post_image'] = ImageUpload($_FILES);
-
-                if($this->postModel->EditPost($data)){
-                    $data['script'] = "<script>alert('Update Success');</script>";
-                }
-                $this->view('Admin/editPost',$data);
-            }
-            else{
-                //Load Views With Errors
-                $data['script'] = "<script>alert('Something went Wrong Please Relode Cause -> Empty Feilds');</script>";
-                $this->view('Admin/editPost',$data);
-            }
-        }
-        else {
-            $data = [
-                'post_categorie' => $categorie,
-                'post_title' => $editPost->post_title,
-                'post_content' => $editPost->post_body,
-                'post_tags' => $editPost->post_tags,
-                'post_image' => $editPost->post_header_image,
-                'post_author' => '',
-                'post_title_error' => '',
-                'post_categorie_error' => '',
-                'post_tags_error' => '',
-                'post_content_error' => ''
-            ];
-            $this->view('Admin/editPost',$data);
-        }
-    }
-
-    public function DeletePost($id)
-    {
-        if($this->postModel->DeletePost($id)){
-            redirect('Admin/');
-        }
-    }
-
-    public function DeleteCategorie($id)
-    {
-        if($this->cateModel->deleteCategorie($id)){
-            redirect('Admin/');
-        }
-    }
-
-    public function AddCategorie(){
-        if ($_SERVER['REQUEST_METHOD']=='POST') {
-            $data=[
-                'categorie_name'=>trim($_POST['categorie_name']),
-                'categorie_created_by'=>$_SESSION['user_id']
-            ];
-            if (empty($data['categorie_name'])) {
-                $data['cate_error'] = "Please Enter the categorie name";
-            }
-
-            if (empty($data['cate_error'])) {
-                if ($this->cateModel->addCategorie($data)) {
-                    $data['script'] = "<script>alert('Insert Of Categorie Successs');</script>";
+            if (
+                $data['post_title_error'] === '' &&
+                $data['post_categorie_error'] === '' &&
+                $data['post_content_error'] === '' &&
+                $data['post_tags_error'] === '' &&
+                $data['post_image_error'] === ''
+            ) {
+                $data['post_image'] = $uploadedImage;
+                if ($this->postModel->AddPost($data)) {
+                    flash('admin_msg', 'Post created successfully.');
                     redirect('Admin');
                 }
-                else{
-                    $data['script'] = "<script>alert('Something went Wrong Please Relode Cause -> Empty Feilds');</script>";
-                }
+                flash('admin_msg', 'Unable to save post.', 'alert alert-danger');
             }
+
+            $this->view('Admin/addPost', $data);
+            return;
         }
-        else{
-            $this->view('Admin');
-        }
+
+        $this->view('Admin/addPost', [
+            'actClass' => 'Home',
+            'categories' => $categories,
+            'post_categorie' => '',
+            'post_title' => '',
+            'post_content' => '',
+            'post_tags' => '',
+            'post_title_error' => '',
+            'post_categorie_error' => '',
+            'post_tags_error' => '',
+            'post_content_error' => '',
+            'post_image_error' => '',
+        ]);
     }
 
-    public function updateCategorie($id){
-        $cate = $this->cateModel->getCategoriesById($id);
-        if ($_SERVER['REQUEST_METHOD']=='POST') {
-            $data=[
-                'categorie_name'=>trim($_POST['categorie_name']),
-                'categorie_id'=>$id
-            ];
-            if (empty($data['categorie_name'])) {
-                $data['cate_error'] = "Please Enter the categorie name";
-            }
-
-            if (empty($data['cate_error'])) {
-                if ($this->cateModel->updateCategorie($data)) {
-                    $data['script'] = "<script>alert('Insert Of Categorie Successs');</script>";
-                }
-                else{
-                    $data['script'] = "<script>alert('Something went Wrong Please Relode Cause -> Empty Feilds');</script>";
-                }
-                $this->view('Admin/updateCategorie',$data);
-            }
-            $this->view('Admin/updateCategorie',$data);
-        }
-        else{
-
-            $data=[
-                'catename' => $cate->categorie_name 
-            ];
-
-            $this->view('Admin/updateCategorie',$data);
-            
-        }
-    }
-
-
-
-    public function Profile()
+    public function editPost(string $id): void
     {
-        $userData = $this->userModel->userEmailData($_SESSION['user_email']);
-        if ($_SERVER['REQUEST_METHOD']=='POST') {
-
-            $_POST = filter_input_array(INPUT_POST,FILTER_SANITIZE_STRING);
-
-            $data=[
-                'userName' => rtrim($_POST['name']),
-                'userEmail' => rtrim($_POST['email']),
-                'userfblink' => rtrim($_POST['fbLink']),
-                'usertwlink' => rtrim($_POST['twiterlink']),
-                'userYtlink' => rtrim($_POST['ytLink']),
-                'userBio'=>rtrim($_POST['bio']),
-                'name_error'=>'',
-                'email_error'=>'',
-                'fblink_error'=>'',
-                'twlink_error'=>'',
-                'ytlink_error'=>'',
-                'bio_error'=>'',
-                'pass_error'=>'',
-                'userImage'=>$_FILES['profImg']
-            ];
-
-            if (empty($data['userName'])) {
-                $data['name_error'] = "Please Enter the name";
-            }
-
-           
-
-            if (empty($data['userEmail'])) {
-                $data['email_error'] = "Please Enter the Email";
-            }
-
-            if (empty($data['userfblink'])) {
-                $data['fblink_error'] = "Please Enter the Facebook Link";
-            }
-
-            if (empty($data['usertwlink'])) {
-                $data['twlink_error'] = "Please Enter the Twitter Link";
-            }
-
-            if (empty($data['userYtlink'])) {
-                $data['ytlink_error'] = "Please Enter the Youtube Link";
-            }
-
-            if (empty($data['userBio'])) {
-                $data['bio_error'] = "Please Enter the Bio";
-            }
-
-
-            //make Sure errors are Empty
-            if (empty($data['name_error']) && empty($data['email_error']) && empty($data['fblink_error']) && empty($data['twlink_error']) && empty($data['ytlink_error']) && empty($data['bio_error']) ) 
-            {
-                //Validate Successs
-                //
-                //
-                //
-                //
-                
-
-                if (empty($data['userImage'])) {
-                    $data['userImage'] = $userData->user_image;
-                }
-                else{
-                    $data['userImage'] = UploadProfileImage($_FILES);
-                }
-
-                $data['userID'] = $userData->user_id;
-
-                if($this->userModel->editUser($data)){
-                    $data['script'] = "<script>alert('Update Success');</script>";
-                }
-                else{
-                    $data['script'] ="<script>alert('Something Went Wrong');</script>";
-                }
-                $this->view('Admin/Profile',$data);
-            }
-            else{
-                //Load Views With Errors
-                $data['script'] = "<script>alert('Something went Wrong Please Relode Cause -> Empty Feilds');</script>";
-                $this->view('Admin/Profile',$data);
-            }
+        $postId = (int) $id;
+        $editPost = $this->postModel->getpostById($postId);
+        if ($editPost === false) {
+            $this->abort(404, 'Post not found.');
         }
-        else{
-            $data=[
-                'actClass' => 'Profile',
-                'userName' => $userData->user_name,
-                'userEmail' => $userData->user_email,
-                'userfblink' => $userData->user_facebook_link,
-                'usertwlink' => $userData->user_twitter_link,
-                'userYtlink' => $userData->user_youtube_link,
-                'userbio'=>$userData->user_bio,
-                'name_error'=>'',
-                'email_error'=>'',
-                'fblink_error'=>'',
-                'twlink_error'=>'',
-                'ytlink_error'=>'',
-                'bio_error'=>'',
-                'userImage'=> $userData->user_image
+
+        $this->ensurePostAccess($editPost);
+        $categories = $this->cateModel->getCategories();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->requirePostWithCsrf();
+
+            $data = [
+                'post_id' => $postId,
+                'categories' => $categories,
+                'post_categorie' => (string) ($_POST['post_categorie'] ?? ''),
+                'post_title' => trim((string) ($_POST['post_title'] ?? '')),
+                'post_content' => trim((string) ($_POST['post_content'] ?? '')),
+                'post_tags' => trim((string) ($_POST['post_tags'] ?? '')),
+                'post_image' => $editPost->post_header_image,
+                'post_title_error' => '',
+                'post_categorie_error' => '',
+                'post_tags_error' => '',
+                'post_content_error' => '',
+                'post_image_error' => '',
             ];
-            $this->view('Admin/Profile',$data);
+
+            if ($data['post_title'] === '') {
+                $data['post_title_error'] = 'Please enter the title.';
+            }
+            if ($data['post_categorie'] === '' || filter_var($data['post_categorie'], FILTER_VALIDATE_INT) === false) {
+                $data['post_categorie_error'] = 'Please select a valid category.';
+            }
+            if ($data['post_content'] === '') {
+                $data['post_content_error'] = 'Please enter the content.';
+            }
+            if ($data['post_tags'] === '') {
+                $data['post_tags_error'] = 'Please enter tags.';
+            }
+
+            if (isset($_FILES['postHeaderImg'])) {
+                try {
+                    $uploaded = FileUploader::uploadImage($_FILES['postHeaderImg'], APPROOT . '/public/postImages');
+                    if ($uploaded !== null) {
+                        $data['post_image'] = $uploaded;
+                    }
+                } catch (RuntimeException $e) {
+                    $data['post_image_error'] = $e->getMessage();
+                }
+            }
+
+            if (
+                $data['post_title_error'] === '' &&
+                $data['post_categorie_error'] === '' &&
+                $data['post_content_error'] === '' &&
+                $data['post_tags_error'] === '' &&
+                $data['post_image_error'] === ''
+            ) {
+                if ($this->postModel->EditPost($data)) {
+                    flash('admin_msg', 'Post updated successfully.');
+                    redirect('Admin');
+                }
+                flash('admin_msg', 'Unable to update post.', 'alert alert-danger');
+            }
+
+            $this->view('Admin/editPost', $data);
+            return;
+        }
+
+        $this->view('Admin/editPost', [
+            'post_id' => $postId,
+            'categories' => $categories,
+            'post_categorie' => (string) $editPost->post_categorie,
+            'post_title' => $editPost->post_title,
+            'post_content' => $editPost->post_body,
+            'post_tags' => $editPost->post_tags,
+            'post_image' => $editPost->post_header_image,
+            'post_title_error' => '',
+            'post_categorie_error' => '',
+            'post_tags_error' => '',
+            'post_content_error' => '',
+            'post_image_error' => '',
+        ]);
+    }
+
+    public function DeletePost(string $id): void
+    {
+        $this->requirePostWithCsrf();
+        $postId = (int) $id;
+        $post = $this->postModel->getpostById($postId);
+        if ($post === false) {
+            $this->abort(404, 'Post not found.');
+        }
+
+        $this->ensurePostAccess($post);
+        $this->postModel->DeletePost($postId);
+        flash('admin_msg', 'Post deleted.');
+        redirect('Admin');
+    }
+
+    public function AddCategorie(): void
+    {
+        $this->requirePostWithCsrf();
+        $name = trim((string) ($_POST['categorie_name'] ?? ''));
+
+        if ($name === '') {
+            flash('admin_msg', 'Category name cannot be empty.', 'alert alert-danger');
+            redirect('Admin');
+        }
+
+        $this->cateModel->addCategorie([
+            'categorie_name' => $name,
+            'categorie_created_by' => (int) $_SESSION['user_id'],
+        ]);
+        flash('admin_msg', 'Category added.');
+        redirect('Admin');
+    }
+
+    public function updateCategorie(string $id): void
+    {
+        $cateId = (int) $id;
+        $cate = $this->cateModel->getCategoriesById($cateId);
+        if ($cate === false) {
+            $this->abort(404, 'Category not found.');
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->requirePostWithCsrf();
+            $name = trim((string) ($_POST['categorie_name'] ?? ''));
+            if ($name === '') {
+                $this->view('Admin/updateCategorie', [
+                    'categorie_id' => $cateId,
+                    'catename' => $name,
+                    'cate_error' => 'Please enter a category name.',
+                ]);
+                return;
+            }
+
+            $this->cateModel->updateCategorie([
+                'categorie_id' => $cateId,
+                'categorie_name' => $name,
+            ]);
+            flash('admin_msg', 'Category updated.');
+            redirect('Admin');
+        }
+
+        $this->view('Admin/updateCategorie', [
+            'categorie_id' => $cateId,
+            'catename' => $cate->categorie_name,
+            'cate_error' => '',
+        ]);
+    }
+
+    public function DeleteCategorie(string $id): void
+    {
+        $this->requirePostWithCsrf();
+        $this->cateModel->deleteCategorie((int) $id);
+        flash('admin_msg', 'Category deleted.');
+        redirect('Admin');
+    }
+
+    public function ActiveUser(string $id): void
+    {
+        $this->requireRole('admin');
+        $this->requirePostWithCsrf();
+        $this->userModel->UserActOrInc((int) $id, 1);
+        flash('admin_msg', 'User activated.');
+        redirect('Admin');
+    }
+
+    public function InActiveUser(string $id): void
+    {
+        $this->requireRole('admin');
+        $this->requirePostWithCsrf();
+        $targetId = (int) $id;
+        if ($targetId === (int) $_SESSION['user_id']) {
+            flash('admin_msg', 'You cannot deactivate your own account.', 'alert alert-warning');
+            redirect('Admin');
+        }
+        $this->userModel->UserActOrInc($targetId, 0);
+        flash('admin_msg', 'User deactivated.');
+        redirect('Admin');
+    }
+
+    public function DeleteUser(string $id): void
+    {
+        $this->requireRole('admin');
+        $this->requirePostWithCsrf();
+        $targetId = (int) $id;
+        if ($targetId === (int) $_SESSION['user_id']) {
+            flash('admin_msg', 'You cannot delete your own account.', 'alert alert-warning');
+            redirect('Admin');
+        }
+        $this->userModel->DelUser($targetId);
+        flash('admin_msg', 'User deleted.');
+        redirect('Admin');
+    }
+
+    public function Profile(): void
+    {
+        $userData = $this->userModel->findUserById((int) $_SESSION['user_id']);
+        if ($userData === false) {
+            $this->abort(404, 'User not found.');
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->requirePostWithCsrf();
+
+            $data = [
+                'actClass' => 'Profile',
+                'userName' => trim((string) ($_POST['name'] ?? '')),
+                'userEmail' => trim((string) ($_POST['email'] ?? '')),
+                'userfblink' => trim((string) ($_POST['fbLink'] ?? '')),
+                'usertwlink' => trim((string) ($_POST['twiterlink'] ?? '')),
+                'userYtlink' => trim((string) ($_POST['ytLink'] ?? '')),
+                'userBio' => trim((string) ($_POST['bio'] ?? '')),
+                'userImage' => (string) $userData->user_image,
+                'name_error' => '',
+                'email_error' => '',
+                'image_error' => '',
+            ];
+
+            if ($data['userName'] === '') {
+                $data['name_error'] = 'Please enter your name.';
+            }
+            if ($data['userEmail'] === '' || filter_var($data['userEmail'], FILTER_VALIDATE_EMAIL) === false) {
+                $data['email_error'] = 'Please enter a valid email.';
+            }
+
+            if (isset($_FILES['profImg'])) {
+                $uploadDir = APPROOT . '/public/userImages/' . $data['userName'] . '_' . $userData->user_id;
+                try {
+                    $uploaded = FileUploader::uploadImage($_FILES['profImg'], $uploadDir);
+                    if ($uploaded !== null) {
+                        $data['userImage'] = $uploaded;
+                    }
+                } catch (RuntimeException $e) {
+                    $data['image_error'] = $e->getMessage();
+                }
+            }
+
+            if ($data['name_error'] === '' && $data['email_error'] === '' && $data['image_error'] === '') {
+                $data['userID'] = (int) $userData->user_id;
+                if ($this->userModel->editUser($data)) {
+                    $_SESSION['user_name'] = $data['userName'];
+                    $_SESSION['user_email'] = $data['userEmail'];
+                    $_SESSION['user_image'] = $data['userImage'];
+                    flash('admin_msg', 'Profile updated.');
+                    redirect('Admin/Profile');
+                }
+                flash('admin_msg', 'Unable to update profile.', 'alert alert-danger');
+            }
+
+            $this->view('Admin/profile', $data);
+            return;
+        }
+
+        $this->view('Admin/profile', [
+            'actClass' => 'Profile',
+            'userName' => $userData->user_name,
+            'userEmail' => $userData->user_email,
+            'userfblink' => (string) ($userData->user_facebook_link ?? ''),
+            'usertwlink' => (string) ($userData->user_twitter_link ?? ''),
+            'userYtlink' => (string) ($userData->user_youtube_link ?? ''),
+            'userBio' => (string) ($userData->user_bio ?? ''),
+            'userImage' => (string) ($userData->user_image ?? 'default-avatar.png'),
+            'name_error' => '',
+            'email_error' => '',
+            'image_error' => '',
+        ]);
+    }
+
+    private function ensurePostAccess(object $post): void
+    {
+        $isAdmin = strtolower((string) ($_SESSION['user_role'] ?? '')) === 'admin';
+        if (!$isAdmin && (int) $post->post_author !== (int) ($_SESSION['user_id'] ?? 0)) {
+            $this->abort(403, 'You can only modify your own posts.');
         }
     }
 }
-
-?>

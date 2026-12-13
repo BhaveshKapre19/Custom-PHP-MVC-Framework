@@ -1,109 +1,116 @@
-<?php 
-/**
- * This IS the post Page Controller
- */
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\User;
+
 class Posts extends Controller
 {
-  
-  function __construct()
-  {
-    $this->postModel = $this->model('Post');
-    $this->userModel = $this->model('User');
-    $this->cateModel = $this->model('Category');
-  }
+    private Post $postModel;
+    private User $userModel;
+    private Category $cateModel;
 
-  //index Pages 
-  public function index()
-  {
-    $post = $this->postModel->getPost();
-    $user = $this->userModel->showAllUsers();
-    $categorie = $this->cateModel->getCategories();
-    $data = [
-      'title' => 'Posts',
-      'banner_Header_Text' => 'Post',
-      'banner_Sub_Text' => 'All Post',
-      'post' => $post,
-      'user' => $user,
-      'categorie' => $categorie,
-      //'max' => $LikedPosts
-    ];
-    $this->view('posts',$data);
-  }
+    public function __construct()
+    {
+        $this->postModel = new Post();
+        $this->userModel = new User();
+        $this->cateModel = new Category();
+    }
 
-  public function viewPost($postId)
-  {
-    $postById = $this->postModel->getpostById($postId);
-    $categorie = $this->cateModel->getCategories();
-    $user = $this->userModel->showAllUsers();
-    $data = [
-      'title' => $postById->post_title,
-      'banner_Header_Text' => $postById->post_title,
-      'banner_Sub_Text' => $postById->user_name,
-      'postData' => $postById,
-      'categorie' => $categorie,
-      'user'=>$user
-    ];
+    public function index(): void
+    {
+        $data = [
+            'title' => 'Posts',
+            'banner_Header_Text' => 'Articles',
+            'banner_Sub_Text' => 'Explore all technical posts',
+            'post' => $this->postModel->getPost(true),
+            'user' => $this->userModel->showAllUsers(),
+            'categorie' => $this->cateModel->getCategories(),
+        ];
 
-    $this->view('post',$data);
-  }
+        $this->view('posts', $data);
+    }
 
-  public function Search()
-  {
-    $keyword = filter_var($_GET['search'],FILTER_SANITIZE_STRING);
+    public function viewPost(string $postId): void
+    {
+        $id = filter_var($postId, FILTER_VALIDATE_INT);
+        $postById = $id !== false ? $this->postModel->getpostById($id) : false;
 
-    $categorie = $this->cateModel->getCategories();
+        if ($postById === false || $postById->post_status !== 'published') {
+            $this->abort(404, 'Post not found.');
+        }
 
-    $search = $this->postModel->searchPost($keyword);
+        $data = [
+            'title' => $postById->post_title,
+            'banner_Header_Text' => $postById->post_title,
+            'banner_Sub_Text' => 'By ' . $postById->user_name,
+            'postData' => $postById,
+            'categorie' => $this->cateModel->getCategories(),
+            'user' => $this->userModel->showAllUsers(),
+        ];
 
-    $data = [
-      'banner_Header_Text' => 'Search',
-      'banner_Sub_Text' => '',
-      'title' => 'Search',
-      'searchData' => $search,
-      'categorie' => $categorie,
-      'searchKeyword' => $keyword
-    ];
+        $this->view('post', $data);
+    }
 
-    $this->view('search',$data);
-  }
+    public function Search(): void
+    {
+        $keyword = trim((string) ($_GET['search'] ?? ''));
 
- public function Categorie($catName)
-  {
-    $cate = $this->cateModel->getCategoriesByName($catName);
-    $dataOfCate = $this->postModel->getCategoriesPost($cate->categorie_id);
-    $user = $this->userModel->showAllUsers();
-    $categorie = $this->cateModel->getCategories();
-    $data = [
-      'title' => $catName,
-      'banner_Sub_Text' => '',
-      'banner_Header_Text' => $catName,
-      'catePostData' => $dataOfCate,
-      'user' => $this->userModel->showAllUsers(),
-      'categorie' => $categorie
-    ];
+        $data = [
+            'banner_Header_Text' => 'Search',
+            'banner_Sub_Text' => $keyword !== '' ? 'Results for "' . $keyword . '"' : 'Search articles',
+            'title' => 'Search',
+            'searchData' => $keyword !== '' ? $this->postModel->searchPost($keyword) : [],
+            'categorie' => $this->cateModel->getCategories(),
+            'user' => $this->userModel->showAllUsers(),
+            'searchKeyword' => $keyword,
+        ];
 
-    $this->view('categorie',$data);
-  }
+        $this->view('search', $data);
+    }
 
-  public function Author($AuthId)
-  {
-    $dataOfAuthor=$this->userModel->findUserById($AuthId);
-    $dataOfAuth = $this->postModel->getAuthorPost($AuthId);
-    $user = $this->userModel->showAllUsers();
-    $categorie = $this->cateModel->getCategories();
-    $data = [
-      'title' => $dataOfAuthor->user_name,
-      'banner_Sub_Text' => '',
-      'banner_Header_Text' => $dataOfAuthor->user_name,
-      'AuthPostData' => $dataOfAuth,
-      'user' => $user,
-      'categorie' => $categorie
-    ];
+    public function Categorie(string $catName): void
+    {
+        $decodedName = urldecode($catName);
+        $cate = $this->cateModel->getCategoriesByName($decodedName);
+        if ($cate === false) {
+            $this->abort(404, 'Category not found.');
+        }
 
-    $this->view('Author',$data);
-  }
+        $data = [
+            'title' => $cate->categorie_name,
+            'banner_Sub_Text' => 'Category',
+            'banner_Header_Text' => $cate->categorie_name,
+            'catePostData' => $this->postModel->getCategoriesPost((int) $cate->categorie_id),
+            'user' => $this->userModel->showAllUsers(),
+            'categorie' => $this->cateModel->getCategories(),
+        ];
+
+        $this->view('categorie', $data);
+    }
+
+    public function Author(string $authId): void
+    {
+        $id = filter_var($authId, FILTER_VALIDATE_INT);
+        $author = $id !== false ? $this->userModel->findUserById($id) : false;
+        if ($author === false) {
+            $this->abort(404, 'Author not found.');
+        }
+
+        $data = [
+            'title' => $author->user_name,
+            'banner_Sub_Text' => 'Articles by author',
+            'banner_Header_Text' => $author->user_name,
+            'AuthPostData' => $this->postModel->getAuthorPost((int) $author->user_id),
+            'user' => $this->userModel->showAllUsers(),
+            'categorie' => $this->cateModel->getCategories(),
+        ];
+
+        $this->view('Author', $data);
+    }
 }
-
-
-
-?>

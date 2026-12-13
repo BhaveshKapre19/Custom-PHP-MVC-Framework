@@ -1,143 +1,141 @@
-<?php 
+<?php
 
-/**
- * User's Class 
- */
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Core\Database;
+
 class User
 {
-		//db Error
-	Private $db;
+    private Database $db;
 
-	public function __construct()
-	{
-		$this->db = new Database;
-	}
+    public function __construct(?Database $db = null)
+    {
+        $this->db = $db ?? new Database();
+    }
 
-	public function DelUser($id){
-		$this->query("DELETE FROM users WHERE user_id = :id");
-		$this->bind(':id',$id);
-		$this->execute();
-	}
+    public function DelUser(int $id): bool
+    {
+        $this->db->query('DELETE FROM users WHERE user_id = :id');
+        $this->db->bind(':id', $id);
+        return $this->db->execute();
+    }
 
-	//REgister User
-	public function register($data)
-	{
-		$this->db->query("INSERT INTO users(user_name,user_email,user_password) VALUES (:name,:email,:password)");
-		//Bind Values 
-		$this->db->bind(':name',$data['name']);
-		$this->db->bind(':email',$data['email']);
-		$this->db->bind(':password',$data['password']);
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function register(array $data): bool
+    {
+        $this->db->query(
+            'INSERT INTO users (user_name, user_email, user_password) VALUES (:name, :email, :password)'
+        );
+        $this->db->bind(':name', (string) $data['name']);
+        $this->db->bind(':email', (string) $data['email']);
+        $this->db->bind(':password', (string) $data['password']);
+        return $this->db->execute();
+    }
 
-		//Execute 
-		if ($this->db->execute()) {
-			return true;
-		}
-		else{
-			return false;
-		}
-	}
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function editUser(array $data): bool
+    {
+        $this->db->query(
+            'UPDATE users SET user_name = :name, user_email = :email, '
+            . 'user_twitter_link = :twLink, user_facebook_link = :fbLink, '
+            . 'user_youtube_link = :ytLink, user_bio = :bio, user_image = :Image '
+            . 'WHERE user_id = :userId'
+        );
+        $this->db->bind(':name', (string) $data['userName']);
+        $this->db->bind(':email', (string) $data['userEmail']);
+        $this->db->bind(':twLink', (string) ($data['usertwlink'] ?? ''));
+        $this->db->bind(':fbLink', (string) ($data['userfblink'] ?? ''));
+        $this->db->bind(':ytLink', (string) ($data['userYtlink'] ?? ''));
+        $this->db->bind(':bio', (string) ($data['userBio'] ?? ''));
+        $this->db->bind(':Image', (string) ($data['userImage'] ?? 'default-avatar.png'));
+        $this->db->bind(':userId', (int) $data['userID']);
+        return $this->db->execute();
+    }
 
+    public function login(string $email, string $password): object|false
+    {
+        $this->db->query('SELECT * FROM users WHERE user_email = :email LIMIT 1');
+        $this->db->bind(':email', $email);
 
-	//update User
-	public function editUser($data)
-	{
-		$this->db->query("UPDATE users SET user_name = :name, user_email = :email, user_twitter_link = :twLink, user_facebook_link = :fbLink, user_youtube_link = :ytLink, user_bio = :bio, user_image = :Image WHERE users.user_id = :userId ");
-		$this->db->bind(':name',$data['userName']);
-		$this->db->bind(':email',$data['userEmail']);
-		$this->db->bind(':twLink',$data['usertwlink']);
-		$this->db->bind(':fbLink',$data['userfblink']);
-		$this->db->bind(':ytLink',$data['userYtlink']);
-		$this->db->bind(':bio',$data['userBio']);
-		$this->db->bind(':Image',$data['userImage']);
-		$this->db->bind(':userId',$data['userID']);
-		if($this->db->execute()){
-			return true;
-		}
-		else {
-			return false;
-		}
-	}
+        $row = $this->db->single();
+        if ($row === false || empty($row->user_password)) {
+            return false;
+        }
 
-	//Login
-	public function login($email,$password)
-	{
-		$this->db->query('SELECT * FROM users WHERE user_email = :email');
-		$this->db->bind(':email',$email);
+        if (password_verify($password, (string) $row->user_password)) {
+            return $row;
+        }
 
-		$row = $this->db->single();
+        return false;
+    }
 
-		$hashed_password = $row->user_password;
-		if (password_verify($password,$hashed_password)) {
-			return $row;
-		}else{
-			return false;
-		}
-	}
+    public function findUserByEmail(string $email): bool
+    {
+        $this->db->query('SELECT user_id FROM users WHERE user_email = :email LIMIT 1');
+        $this->db->bind(':email', $email);
+        return $this->db->single() !== false;
+    }
 
-	public function findUserByEmail($email)
-	{
-		$this->db->query('SELECT * FROM users WHERE user_email = :email');
-		//Bindd Values
-		$this->db->bind(':email',$email);
+    public function findUserByName(string $name): object|false
+    {
+        $this->db->query('SELECT * FROM users WHERE user_name = :name LIMIT 1');
+        $this->db->bind(':name', $name);
+        return $this->db->single();
+    }
 
-		$row = $this->db->single();
+    public function findUserById(int $id): object|false
+    {
+        $this->db->query(
+            'SELECT user_id, user_name, user_email, user_image, user_bio, '
+            . 'user_twitter_link, user_facebook_link, user_youtube_link, status, user_role, created_at '
+            . 'FROM users WHERE user_id = :Id LIMIT 1'
+        );
+        $this->db->bind(':Id', $id);
+        return $this->db->single();
+    }
 
-		//Check Row 
-		if ($this->db->rowCount() > 0) {
-			return true;
-		}
-		else{
-			return false;
-		}
-	}
+    public function userEmailData(string $email): object|false
+    {
+        $this->db->query(
+            'SELECT user_id, user_name, user_email, user_image, user_bio, '
+            . 'user_twitter_link, user_facebook_link, user_youtube_link, status, user_role, created_at '
+            . 'FROM users WHERE user_email = :email LIMIT 1'
+        );
+        $this->db->bind(':email', $email);
+        return $this->db->single();
+    }
 
-	public function findUserByName($name)
-	{
-		$this->db->query('SELECT * FROM users WHERE user_name = :name');
-		//Bindd Values
-		$this->db->bind(':name',$name);
+    /**
+     * @return list<object>
+     */
+    public function showAllUsers(): array
+    {
+        $this->db->query(
+            'SELECT user_id, user_name, user_email, user_image, user_bio, '
+            . 'user_twitter_link, user_facebook_link, user_youtube_link, status, user_role, created_at '
+            . 'FROM users ORDER BY user_id ASC'
+        );
+        return $this->db->resultSet();
+    }
 
-		$row = $this->db->single();
-		return $row;
-	}
+    public function userCount(): int
+    {
+        $this->db->query('SELECT COUNT(*) AS total FROM users');
+        $row = $this->db->single();
+        return (int) ($row ? $row->total : 0);
+    }
 
-	public function findUserById($Id)
-	{
-		$this->db->query('SELECT * FROM users WHERE user_id = :Id');
-		//Bindd Values
-		$this->db->bind(':Id',$Id);
-
-		$row = $this->db->single();
-		return $row;
-	}
-
-
-	public function userEmailData($email){
-		$this->db->query('SELECT * FROM users WHERE user_email = :email');
-		//Bindd Values
-		$this->db->bind(':email',$email);
-
-		return $row = $this->db->single();
-	}
-
-	public function showAllUsers(){
-		$this->db->query('SELECT * FROM users');
-		return $this->db->resultSet();
-	}
-
-	public function userCount(){
-		$this->db->query("SELECT * FROM users");
-		$this->db->execute();
-		return $this->db->rowCount();
-	}
-
-	public function UserActOrInc($id,$status){
-		$this->db->query("UPDATE users SET status = :status WHERE user_id=:id");
-		$this->db->bind(':status',$status);
-		$this->db->bind(':id',$id);
-		$this->db->execute();
-	}
-
+    public function UserActOrInc(int $id, int $status): bool
+    {
+        $this->db->query('UPDATE users SET status = :status WHERE user_id = :id');
+        $this->db->bind(':status', $status);
+        $this->db->bind(':id', $id);
+        return $this->db->execute();
+    }
 }
-
-?>

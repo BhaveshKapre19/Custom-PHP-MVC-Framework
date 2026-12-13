@@ -1,0 +1,118 @@
+:root {
+  --mtb-bg: #f8fafc;
+  --mtb-surface: #ffffff;
+  --mtb-ink: #0f172a;
+  --mtb-muted: #475569;
+  --mtb-border: #e2e8f0;
+  --mtb-primary: #2563eb;
+  --mtb-primary-dark: #1d4ed8;
+  --mtb-hero-start: #0f172a;
+  --mtb-hero-end: #1e3a8a;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--mtb-bg);
+  color: var(--mtb-ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.mtb-navbar {
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mtb-hero {
+  background: linear-gradient(135deg, var(--mtb-hero-start) 0%, var(--mtb-hero-end) 100%);
+  color: #ffffff;
+  padding: 6.5rem 0 4rem;
+}
+
+.mtb-card {
+  background: var(--mtb-surface);
+  border: 1px solid var(--mtb-border);
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mtb-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.14);
+}
+
+.mtb-card-img {
+  height: 200px;
+  object-fit: cover;
+  width: 100%;
+  background: #e2e8f0;
+}
+
+.mtb-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 3px solid #e2e8f0;
+}
+
+.mtb-tag {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: var(--mtb-primary-dark);
+  border: 1px solid #bfdbfe;
+}
+
+.mtb-article-body {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #1e293b;
+}
+
+.mtb-article-body pre,
+.mtb-article-body code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  background: #f1f5f9;
+  border-radius: 0.375rem;
+}
+
+.mtb-article-body pre {
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.mtb-sidebar {
+  min-height: 100vh;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.mtb-sidebar .nav-link {
+  color: #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  font-weight: 500;
+}
+
+.mtb-sidebar .nav-link:hover,
+.mtb-sidebar .nav-link.active {
+  background: rgba(37, 99, 235, 0.2);
+  color: #ffffff;
+}
+
+.mtb-stat-card {
+  border: 1px solid var(--mtb-border);
+  border-radius: 0.875rem;
+  background: var(--mtb-surface);
+}

@@ -1,14 +1,14 @@
 <?php
-  // Load Config
-  require_once 'config/config.php';
 
-  //Requie the Healper
-  require_once 'helpers/session_helper.php';
-  require_once 'helpers/url_helper.php';
-  require_once 'helpers/FileUploader.php';
+declare(strict_types=1);
 
-  // Autoload Core Libraries
-  spl_autoload_register(function($className){
-    require_once 'libraries/' . $className . '.php';
-  });
-  
+require_once __DIR__ . '/config/config.php';
+
+$autoload = APPROOT . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    http_response_code(500);
+    exit('Dependencies not installed. Run "composer install" in the project root.');
+}
+require_once $autoload;
+
+startSecureSession();

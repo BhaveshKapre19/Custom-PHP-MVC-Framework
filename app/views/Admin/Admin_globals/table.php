@@ -1,121 +1,166 @@
-    <section>
-      <div class="container-fluid">
-        <div class="row mb-5">
-          <!-- posts -->
-          <div class="col-xl-10 col-lg-9 col-md-8 ml-auto">
-           <table class="table table-light table-hover text-center p-3">
-            <h3 class="text-center font-weight-bold p-2"><br> POST'S <br><br> <section><a href="<?php echo URLROOT ;?>/Admin/addPost" class="btn btn-primary"><span class="fas fa-plus">&nbsp;</span>Add Post</a></section></h3>
-             <thead>
-              <tr>
-               <th>Id</th>
-               <th>Post Image</th>
-               <th>Post Title</th>
-               <th>Post Categorie</th>
-               <th>Post Created At</th>
-               <th>Status</th>
-               <th>Edit</th>
-               <th>Delete</th>
-               </tr>
-             </thead>
-             <tbody>
-               <tr>
-                <?php //print_r($data['post_data']['0']); ?>
-                <?php foreach ($data['post_data'] as $Pdata): ?>
-                    <tr>
-                    <td><?php echo $Pdata->post_id; ?></td>
-                    <td><img src="<?php echo URLROOT; ?>/postImages/<?php echo $Pdata->post_header_image; ?>" alt="Image" width='100' height='50'></td>
-                    <td><?php echo $Pdata->post_title; ?></td>
-                    <td><?php echo $Pdata->categorie_name; ?></td>
-                    <td><?php echo $Pdata->post_created_at ?></td>
-                    <?php if ($Pdata->post_status =="Draft"): ?>
-                      <td><a href="<?php echo URLROOT ?>/Admin/PublishPost/<?php echo $Pdata->post_id; ?>" class="btn btn-success">Publish</a></td>
+<?php
+$isAdmin = strtolower((string) ($_SESSION['user_role'] ?? '')) === 'admin';
+$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+?>
+
+<div class="mtb-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">Posts</h2>
+    <a href="<?= e(URLROOT) ?>/Admin/addPost" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus me-1"></i>Add Post
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Image</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Created</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach (($data['post_data'] ?? []) as $Pdata): ?>
+          <?php $canModify = $isAdmin || (int) $Pdata->post_author === $currentUserId; ?>
+          <tr>
+            <td><?= e((string) $Pdata->post_id) ?></td>
+            <td>
+              <img src="<?= e(POSTIMAGE . $Pdata->post_header_image) ?>" alt="" width="72" height="44" class="rounded object-fit-cover" onerror="this.style.display='none'">
+            </td>
+            <td class="fw-semibold"><?= e($Pdata->post_title) ?></td>
+            <td><span class="mtb-tag"><?= e($Pdata->categorie_name) ?></span></td>
+            <td class="small text-secondary"><?= e($Pdata->post_created_at) ?></td>
+            <td>
+              <span class="badge <?= strtolower((string) $Pdata->post_status) === 'published' ? 'text-bg-success' : 'text-bg-warning' ?>">
+                <?= e(ucfirst((string) $Pdata->post_status)) ?>
+              </span>
+            </td>
+            <td class="text-end">
+              <?php if ($canModify): ?>
+                <div class="d-inline-flex gap-1">
+                  <?php if (strtolower((string) $Pdata->post_status) === 'draft'): ?>
+                    <form action="<?= e(URLROOT) ?>/Admin/PublishPost/<?= e((string) $Pdata->post_id) ?>" method="post">
+                      <?= \App\Helpers\Csrf::field() ?>
+                      <button type="submit" class="btn btn-sm btn-outline-success">Publish</button>
+                    </form>
+                  <?php else: ?>
+                    <form action="<?= e(URLROOT) ?>/Admin/DraftPost/<?= e((string) $Pdata->post_id) ?>" method="post">
+                      <?= \App\Helpers\Csrf::field() ?>
+                      <button type="submit" class="btn btn-sm btn-outline-warning">Draft</button>
+                    </form>
+                  <?php endif; ?>
+                  <a href="<?= e(URLROOT) ?>/Admin/editPost/<?= e((string) $Pdata->post_id) ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                  <form action="<?= e(URLROOT) ?>/Admin/DeletePost/<?= e((string) $Pdata->post_id) ?>" method="post" onsubmit="return confirm('Delete this post?');">
+                    <?= \App\Helpers\Csrf::field() ?>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                  </form>
+                </div>
+              <?php else: ?>
+                <span class="text-secondary small">Read-only</span>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mtb-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">Categories</h2>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#CategorieModel">
+      <i class="fa-solid fa-plus me-1"></i>Add Category
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Created</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach (($data['cateData'] ?? []) as $dataCate): ?>
+          <tr>
+            <td><?= e((string) $dataCate->categorie_id) ?></td>
+            <td class="fw-semibold"><?= e($dataCate->categorie_name) ?></td>
+            <td class="small text-secondary"><?= e($dataCate->categorie_created_at) ?></td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <a href="<?= e(URLROOT) ?>/Admin/updateCategorie/<?= e((string) $dataCate->categorie_id) ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form action="<?= e(URLROOT) ?>/Admin/DeleteCategorie/<?= e((string) $dataCate->categorie_id) ?>" method="post" onsubmit="return confirm('Delete this category?');">
+                  <?= \App\Helpers\Csrf::field() ?>
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<?php if ($isAdmin): ?>
+  <div class="mtb-card p-4">
+    <h2 class="h5 fw-bold mb-3">Users</h2>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach (($data['usersData'] ?? []) as $dataUser): ?>
+            <tr>
+              <td><?= e((string) $dataUser->user_id) ?></td>
+              <td class="fw-semibold"><?= e($dataUser->user_name) ?></td>
+              <td><span class="badge text-bg-secondary"><?= e(ucfirst((string) $dataUser->user_role)) ?></span></td>
+              <td>
+                <span class="badge <?= (int) $dataUser->status === 1 ? 'text-bg-success' : 'text-bg-danger' ?>">
+                  <?= (int) $dataUser->status === 1 ? 'Active' : 'Inactive' ?>
+                </span>
+              </td>
+              <td class="text-end">
+                <?php if ((int) $dataUser->user_id !== $currentUserId): ?>
+                  <div class="d-inline-flex gap-1">
+                    <?php if ((int) $dataUser->status === 0): ?>
+                      <form action="<?= e(URLROOT) ?>/Admin/ActiveUser/<?= e((string) $dataUser->user_id) ?>" method="post">
+                        <?= \App\Helpers\Csrf::field() ?>
+                        <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                      </form>
                     <?php else: ?>
-                      <td><a href="<?php echo URLROOT ?>/Admin/DraftPost/<?php echo $Pdata->post_id; ?>" class="btn btn-warning">Draft</a></td>
-                    <?php endif ?>
-                    <td><a href="<?php echo URLROOT ?>/Admin/editPost/<?php echo $Pdata->post_id; ?>" class="btn btn-primary">Edit</a></td>
-                    <td><a href="<?php echo URLROOT ?>/Admin/DeletePost/<?php echo $Pdata->post_id; ?>" class="btn btn-danger">Delete</a></td> 
-                    </tr>
-                <?php endforeach ?>
-               </tr>
-             </tbody>
-           </table> 
-          </div>
-          <!-- end Post -->
-          <!-- Categorie -->
-          <div class="col-xl-10 col-lg-9 col-md-8 ml-auto">
-           <table class="table table-light table-hover text-center p-3">
-            <h3 class="text-center font-weight-bold p-2"><br><br> Categorie <br><br><section><a href="#" data-toggle="modal" data-target="#CategorieModel" class="btn btn-primary"><span class="fas fa-plus">&nbsp;</span>Add Categorie</a></section></h3>
-             <thead>
-              <tr>
-               <th>Id</th>
-               <th>Categorie</th>
-               <th>Created At</th>
-               <th>Delete</th>
-               </tr>
-             </thead>
-             <tbody>
-              <?php foreach ($data['cateData'] as $dataCate): ?>
-                <tr>
-                 <td><?php echo $dataCate->categorie_id; ?></td>
-                 <td><?php echo $dataCate->categorie_name; ?></td>
-                 <td><?php echo $dataCate->categorie_created_at; ?></td>
-
-                 <?php 
-
-                 //$_SESSION['cateid'] = $dataCate->categorie_id; 
-                 //$_SESSION['cateName'] = $dataCate->categorie_name; 
-
-                  ?>
-                 <!-- <td><a href='#' data-toggle="modal" data-target="#CategorieUpModel" class="btn btn-primary">Edit</a></td> -->
-                 <td><a href="<?php echo URLROOT ?>/Admin/DeleteCategorie/<?php echo $dataCate->categorie_id; ?>" class="btn btn-danger">DELETE</a></td>
-               </tr>
-              <?php endforeach ?>
-             </tbody>
-           </table> 
-          </div>
-          <!--End Categorie -->
-
-          
-          <?php if ($_SESSION['user_role']=="Admin"): ?>
-            <!-- User -->
-            <div class="col-xl-10 col-lg-9 col-md-8 ml-auto">
-             <table class="table table-light table-hover text-center p-3">
-              <h3 class="text-center font-weight-bold p-2"><br><br> Users <br><br><section><!-- <a href="#" data-toggle="modal" data-target="#UserAdd" class="btn btn-primary"><span class="fas fa-plus">&nbsp;</span>Add Categorie</a></section></h3> -->
-               <thead>
-                <tr>
-                 <th>Id</th>
-                 <th>Name</th>
-                 <th>Created At</th>
-                 <th>Current Status</th>
-                 <th>Status</th>
-                 <th>Delete</th>
-                 </tr>
-               </thead>
-               <tbody>
-                <?php foreach ($data['usersData'] as $dataUser): ?>
-                  <tr>
-                   <td><?php echo $dataUser->user_id; ?></td>
-                   <td><?php echo $dataUser->user_name; ?></td>
-                   <td><?php echo $dataUser->created_at; ?></td>
-                   <td><?php echo $dataUser->status; ?></td>
-                    <?php if ($dataUser->status =="InActive"): ?>
-                      <td><a href="<?php echo URLROOT ?>/Admin/ActiveUser/<?php echo $dataUser->user_id; ?>" class="btn btn-success">Activate</a></td>
-                    <?php else: ?>
-                        <?php if ($dataUser->user_role =='Admin'): ?>
-                          <td><a href="<?php echo URLROOT ?>/Admin/InActiveUser/<?php echo $dataUser->user_id; ?>" class="btn btn-warning disabled">Block</a></td>
-                        <?php else: ?>
-                          <td><a href="<?php echo URLROOT ?>/Admin/InActiveUser/<?php echo $dataUser->user_id; ?>" class="btn btn-warning">Block</a></td>
-                        <?php endif ?>
-                        
-                    <?php endif ?>
-                   <td><a href="<?php echo URLROOT ?>/Admin/DeleteUser/<?php echo $dataUser->user_id; ?>" class="btn btn-danger">DELETE</a></td>
-                 </tr>
-                <?php endforeach ?>
-               </tbody>
-             </table> 
-            </div>
-            <!--End User -->
-          <?php endif ?>
-         </div>
-      </div>
-    </section>
+                      <form action="<?= e(URLROOT) ?>/Admin/InActiveUser/<?= e((string) $dataUser->user_id) ?>" method="post">
+                        <?= \App\Helpers\Csrf::field() ?>
+                        <button type="submit" class="btn btn-sm btn-outline-warning">Deactivate</button>
+                      </form>
+                    <?php endif; ?>
+                    <form action="<?= e(URLROOT) ?>/Admin/DeleteUser/<?= e((string) $dataUser->user_id) ?>" method="post" onsubmit="return confirm('Delete this user?');">
+                      <?= \App\Helpers\Csrf::field() ?>
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                  </div>
+                <?php else: ?>
+                  <span class="text-secondary small">Current user</span>
+                <?php endif; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<?php endif; ?>

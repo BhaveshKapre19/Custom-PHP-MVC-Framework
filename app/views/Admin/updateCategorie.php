@@ -1,17 +1,22 @@
+<?php require APPROOT . '/app/views/Admin/Admin_globals/navbar.php'; ?>
 
-<!-- navbar -->
-  <?php include 'Admin_globals/navbar.php'; ?>
-<!--end inc navbar -->
+<div class="mtb-card p-4" style="max-width: 520px;">
+  <h1 class="h4 fw-bold mb-4">Edit Category</h1>
 
-<div class="col-xl-10 col-lg-9 col-md-8 ml-auto">
-  <form action="" method="post">
-    <div class="form-group">
-      <input type="text" name="catename" id="" class="form-control" value="<?php echo $data['catename'] ?>">
+  <form action="<?= e(URLROOT) ?>/Admin/updateCategorie/<?= e((string) $data['categorie_id']) ?>" method="post">
+    <?= \App\Helpers\Csrf::field() ?>
+
+    <div class="mb-4">
+      <label for="categorie_name" class="form-label fw-semibold">Category Name</label>
+      <input type="text" id="categorie_name" name="categorie_name" class="form-control <?= !empty($data['cate_error']) ? 'is-invalid' : '' ?>" value="<?= e($data['catename'] ?? '') ?>">
+      <div class="invalid-feedback"><?= e($data['cate_error'] ?? '') ?></div>
     </div>
-    <input type="submit" name="UpdateCate" id="" class="btn btn-primary">
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary px-4">Update Category</button>
+      <a href="<?= e(URLROOT) ?>/Admin" class="btn btn-light">Cancel</a>
+    </div>
   </form>
 </div>
-    
-  <!-- footers -->
-  <?php include 'Admin_globals/footer.php'; ?>
-  <!--end  footers and Docs -->
+
+<?php require APPROOT . '/app/views/Admin/Admin_globals/footer.php'; ?>

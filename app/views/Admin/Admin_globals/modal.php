@@ -1,71 +1,19 @@
-<!-- modal -->
-<div class="modal fade" id="sign-out">
+<div class="modal fade" id="CategorieModel" tabindex="-1" aria-labelledby="CategorieModelLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <form class="modal-content" action="<?= e(URLROOT) ?>/Admin/AddCategorie" method="post">
+      <?= \App\Helpers\Csrf::field() ?>
       <div class="modal-header">
-        <h4 class="modal-title">Want To Leave?</h4>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h5 class="modal-title fw-bold" id="CategorieModelLabel">Add Category</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        Press Log-Out to Leave
+        <label for="categorie_name" class="form-label fw-semibold">Category Name</label>
+        <input type="text" id="categorie_name" name="categorie_name" class="form-control" required>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-success" data-dismiss="modal">Stay Here</button>
-        <a href="<?php echo URLROOT ?>/users/logout" class="btn btn-danger">Log-Out</a>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Category</button>
       </div>
-    </div>
+    </form>
   </div>
 </div>
-<!-- end -->
-
-
-<!-- modal  Add Categorie-->
-<div class="modal fade" id="CategorieModel">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h4 class="modal-title">Add Categorie</h4>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
-      </div>
-      <div class="modal-body">
-        <form action="<?php echo URLROOT; ?>/Admin/AddCategorie" method="post">
-          <div class="form-group">
-            <label for="categorie_name">Categorie Name</label>
-            <input type="text" name="categorie_name" class="form-control" >
-          </div>
-        
-      </div>
-      <div class="modal-footer">
-        <button type="submit" class="btn btn-success">Add Categorie</button>
-      </div>
-      </form>
-    </div>
-  </div>
-</div>
-<!-- end Add Categorie-->
-
-
-<!-- modal  Update Categorie-->
-<!-- <div class="modal fade" id="CategorieUpModel">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h4 class="modal-title">Update Categorie</h4>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
-      </div>
-      <div class="modal-body">
-        <form action="" method="post">
-          <div class="form-group">
-            <label for="categorie_name">Categorie Name</label>
-            <input type="text" name="categorie_name" class="form-control" value="<?php //echo $_SESSION['cateName'] ?>">
-          </div>
-        
-      </div>
-      <div class="modal-footer">
-        <button type="submit" class="btn btn-success">Update Categorie</button>
-      </div>
-      </form>
-    </div>
-  </div>
-</div> -->
-<!-- end Update Categorie-->
